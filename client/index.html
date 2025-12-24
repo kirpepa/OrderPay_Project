@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Gogon Push Notifications</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        #notification { 
+            display: none; 
+            padding: 15px; 
+            background-color: #4CAF50; 
+            color: white; 
+            margin-top: 20px; 
+            border-radius: 5px; 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .error { background-color: #f44336 !important; }
+    </style>
+</head>
+<body>
+    <h2>Отслеживание заказа (WebSocket)</h2>
+    <p>Введите ID заказа, который вы собираетесь создать (или уже создали со статусом NEW):</p>
+    <input type="number" id="orderId" placeholder="Order ID (например, 1)" value="1">
+    <button onclick="connect()">Подключиться к уведомлениям</button>
+
+    <div id="status">Статус: Не подключено</div>
+    <div id="notification"></div>
+
+    <script>
+        let socket;
+
+        function connect() {
+            const id = document.getElementById("orderId").value;
+            socket = new WebSocket("ws://localhost:8080/ws?order_id=" + id);
+            socket.onopen = function() {
+                document.getElementById("status").innerText = "Статус: Ожидание обновлений для заказа " + id + "...";
+            };
+            socket.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                const note = document.getElementById("notification");
+                note.style.display = "block";
+                note.innerText = "PUSH УВЕДОМЛЕНИЕ: Статус заказа " + data.order_id + " изменился на " + data.status;
+                if (data.status === "CANCELLED") note.className = "error";
+                else note.className = "";
+            };
+        }
+    </script>
+</body>
+</html>
